@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { sql, one } from '@/lib/db';
+import { sql } from '@/lib/db';
 
 type DBUser = {
   id: number;
@@ -15,15 +15,19 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ ok: false, error: 'missing pi_uid' }, { status: 400 });
   }
 
-  const existing = await one<DBUser>(await sql`SELECT * FROM users WHERE pi_uid = ${pi_uid}`);
+  // Type the rows that come back from Neon
+  const existRows = await sql<DBUser>`SELECT * FROM users WHERE pi_uid = ${pi_uid}`;
+  const existing: DBUser | null = existRows[0] ?? null;
+
   let user: DBUser;
 
   if (!existing) {
-    const inserted = await one<DBUser>(await sql`
+    const insRows = await sql<DBUser>`
       INSERT INTO users (pi_uid, username, display_name)
       VALUES (${pi_uid}, ${username}, ${display_name})
       RETURNING *;
-    `);
+    `;
+    const inserted: DBUser | null = insRows[0] ?? null;
 
     if (!inserted) {
       return NextResponse.json({ ok: false, error: 'insert failed' }, { status: 500 });
