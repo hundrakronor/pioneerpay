@@ -38,7 +38,8 @@ export async function POST(req: NextRequest) {
     }
 
     return NextResponse.json({ ok: true, pi: detail, updatedLocalId: local?.id ?? null });
-  } catch (e: any) {
-    return NextResponse.json({ ok: false, error: e?.message || "verify-failed" }, { status: 500 });
+  } catch (e) {
+    const msg = e instanceof Error ? e.message : "verify-failed";
+    return NextResponse.json({ ok:false, error: msg }, { status: 500 });
   }
 }
