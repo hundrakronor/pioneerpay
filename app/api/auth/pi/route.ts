@@ -15,18 +15,19 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ ok: false, error: 'missing pi_uid' }, { status: 400 });
   }
 
-  // Type the rows that come back from Neon
-  const existRows = await sql<DBUser>`SELECT * FROM users WHERE pi_uid = ${pi_uid}`;
+  // NO GENERICS ON sql — cast the array result
+  const existRows = (await sql`SELECT * FROM users WHERE pi_uid = ${pi_uid}`) as unknown as DBUser[];
   const existing: DBUser | null = existRows[0] ?? null;
 
   let user: DBUser;
 
   if (!existing) {
-    const insRows = await sql<DBUser>`
+    const insRows = (await sql`
       INSERT INTO users (pi_uid, username, display_name)
       VALUES (${pi_uid}, ${username}, ${display_name})
       RETURNING *;
-    `;
+    `) as unknown as DBUser[];
+
     const inserted: DBUser | null = insRows[0] ?? null;
 
     if (!inserted) {
