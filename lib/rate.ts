@@ -17,13 +17,13 @@ export async function rateLimit(key: string): Promise<void> {
   `;
 
   // Type result to avoid "any"
-  const rows = await sql<{ count: number }>`
+  const rows = (await sql`
     INSERT INTO ratelimit (k, bucket, count)
     VALUES (${key}, ${bucket}, 1)
     ON CONFLICT (k, bucket)
       DO UPDATE SET count = ratelimit.count + 1
     RETURNING count;
-  `;
+  `) as unknown as Array<{ count: number }>;
 
   const count = rows[0]?.count ?? 0;
   if (count > LIMIT) {

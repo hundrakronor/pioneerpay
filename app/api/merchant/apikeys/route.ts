@@ -3,11 +3,18 @@ import { requireMerchantAuth } from "@/lib/auth";
 import { sql } from "@/lib/db";
 import { randomUUID } from "crypto";
 
+type KeyRow = {
+  id: number;
+  key_prefix: string;
+  created_at: string;
+  revoked_at: string | null;
+};
+
 // GET: list keys (masked)
 export async function GET(req: NextRequest) {
   const { merchant_id } = await requireMerchantAuth(req as unknown as Request);
 
-  const keys = await sql<{ id: number; key_prefix: string; created_at: string; revoked_at: string | null }>`
+  const rows = (await sql`
     SELECT id,
            left(key, 6) || '...' AS key_prefix,
            created_at,
@@ -15,9 +22,9 @@ export async function GET(req: NextRequest) {
       FROM api_keys
      WHERE merchant_id = ${merchant_id}
      ORDER BY id DESC;
-  `;
+  `) as unknown as KeyRow[];
 
-  return NextResponse.json({ ok: true, keys });
+  return NextResponse.json({ ok: true, keys: rows });
 }
 
 // POST: create a new key
